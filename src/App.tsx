@@ -442,9 +442,9 @@ export default function App() {
   } = useHistory<ImageNode[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showGrid, setShowGrid] = useState(true);
-  const [overlapPixels, setOverlapPixels] = useState<number>(0);
-  const [canvasSize, setCanvasSize] = useState<number>(900);
-  const [exportFormat, setExportFormat] = useState<"png" | "jpg">("png");
+  const [paddingOverlapRate, setPaddingOverlapRate] = useState<number>(0);
+  const [canvasSize, setCanvasSize] = useState<number>(1080);
+  const [exportFormat, setExportFormat] = useState<"png" | "jpg">("jpg");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<any>(null);
@@ -490,9 +490,11 @@ export default function App() {
             }
           }
         }
-        setOverlapPixels(overlapCount);
+        const innerSize = canvasSize - 2 * PADDING;
+        const paddingArea = canvasSize * canvasSize - innerSize * innerSize;
+        setPaddingOverlapRate((overlapCount / paddingArea) * 100);
       } catch (e) {
-        console.error("Failed to calculate overlap pixels", e);
+        console.error("Failed to calculate padding overlap rate", e);
       }
     }, 100);
 
@@ -1096,9 +1098,9 @@ export default function App() {
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span>Padding Overlap Pixels</span>
+            <span>Padding Overlap Rate</span>
             <span className="text-gray-700 bg-gray-200/60 px-2 py-0.5 rounded">
-              {overlapPixels.toLocaleString()} px
+              {paddingOverlapRate.toFixed(2)}%
             </span>
           </div>
         </div>
