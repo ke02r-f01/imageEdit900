@@ -24,6 +24,7 @@ import {
   Maximize,
   Undo2,
   Redo2,
+  Scissors,
 } from "lucide-react";
 
 
@@ -432,6 +433,62 @@ function useHistory<T>(initialPresent: T) {
 }
 
 export default function App() {
+  const [tool, setTool] = useState<"compose" | "cutout">("compose");
+  const [cutoutOpened, setCutoutOpened] = useState(false);
+
+  return (
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-gray-50 font-sans">
+      <nav aria-label="画像編集機能" className="flex-none flex items-center gap-1 px-3 py-1.5 bg-white border-b border-gray-200">
+        <button
+          type="button"
+          aria-pressed={tool === "compose"}
+          onClick={() => setTool("compose")}
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${tool === "compose" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"}`}
+        >
+          <ImageIcon className="w-4 h-4" />
+          画像合成
+        </button>
+        <button
+          type="button"
+          aria-pressed={tool === "cutout"}
+          onClick={() => {
+            setCutoutOpened(true);
+            setTool("cutout");
+          }}
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${tool === "cutout" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"}`}
+        >
+          <Scissors className="w-4 h-4" />
+          背景透過
+        </button>
+      </nav>
+      <div className="relative flex-1 min-h-0">
+        {/* Keep both workspaces mounted so switching tools preserves edits. */}
+        <div
+          className={`absolute inset-0 ${tool !== "compose" ? "invisible pointer-events-none" : ""}`}
+          inert={tool !== "compose"}
+          aria-hidden={tool !== "compose"}
+        >
+          <ImageComposer />
+        </div>
+        {cutoutOpened && (
+          <div
+            className={`absolute inset-0 ${tool !== "cutout" ? "invisible pointer-events-none" : ""}`}
+            inert={tool !== "cutout"}
+            aria-hidden={tool !== "cutout"}
+          >
+            <iframe
+              src="./background-cutout.html"
+              title="背景透過ツール"
+              className="block w-full h-full border-0"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ImageComposer() {
   const {
     state: images,
     setPresent: setImages,
@@ -874,7 +931,7 @@ export default function App() {
   const occupancyRate = updateOccupancyRate();
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full bg-gray-50 text-gray-900 overflow-hidden font-sans">
+    <div className="flex flex-col h-full min-h-0 w-full bg-gray-50 text-gray-900 overflow-hidden font-sans">
       {/* Header */}
       <header className="flex-none h-16 border-b border-gray-200 bg-white px-4 flex items-center justify-between shadow-sm z-10 w-full relative">
         <div className="flex items-center gap-3">
