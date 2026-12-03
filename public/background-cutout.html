@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Background Cutout | 単色背景透過</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#192331;font:15px/1.5 system-ui,sans-serif}header{background:#fff;border-bottom:1px solid #d9e0e7;padding:20px max(18px,calc((100% - 1360px)/2))}h1{font-size:23px;margin:0 0 4px;letter-spacing:-.03em}h2{font-size:14px;margin:0 0 10px}p{margin:0}small,.muted{color:#5e6c7d;font-size:12px}main{max-width:1400px;margin:auto;padding:20px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}.panel,.stage{background:#fff;border:1px solid #d9e0e7;border-radius:10px;padding:15px}.panel{display:grid;gap:15px}.group{display:grid;gap:9px;padding-bottom:14px;border-bottom:1px solid #e1e6ec}.group:last-child{border:0;padding:0}label{display:block;font-weight:600;font-size:13px}input[type=range]{width:100%;accent-color:#225da6}input[type=color]{width:46px;height:34px;padding:2px;border:1px solid #a6b0bd;border-radius:5px;background:transparent}input[type=file]{max-width:100%;font-size:12px}button,select{font:inherit;color:inherit;background:#fff;border:1px solid #b8c3d0;border-radius:6px;padding:8px 10px;min-height:38px;cursor:pointer}button:hover{border-color:#225da6}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:#225da6;color:white;border-color:#225da6;font-weight:600}button[aria-pressed=true]{background:#dbeaff;border-color:#225da6;color:#173c73}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.row.wrap{flex-wrap:wrap}.check{display:flex;align-items:center;gap:8px;font-weight:400}.drop{padding:14px;border:1px dashed #9baabd;border-radius:7px;background:#f7f9fc}.drop.over{background:#deedff}.previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.preview{min-width:0}.imagebox{height:clamp(230px,55vh,650px);display:flex;align-items:center;justify-content:center;border:1px solid #d9e0e7;border-radius:6px;overflow:hidden;background-color:#fff;background-image:conic-gradient(#d8dde2 25%,#fff 0 50%,#d8dde2 0 75%,#fff 0);background-size:18px 18px}.imagebox canvas{display:block;max-width:100%;max-height:100%;object-fit:contain;width:auto;height:auto}.imagebox canvas[hidden]{display:none}.imagebox.sampling canvas{cursor:crosshair}.info{margin-top:12px;min-height:24px;overflow-wrap:anywhere}.empty{color:#445366;background:#ffffffd9;padding:10px;border-radius:5px}.stage-head{margin-bottom:12px}.error{color:#ad3030}.bg-black{background:#161616}.bg-white{background:#fff}.bg-gray{background:#7e8590} @media(max-width:800px){main{grid-template-columns:1fr;padding:10px}.stage{grid-row:1}.imagebox{height:clamp(150px,35vh,420px)}.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.group:last-child{border-bottom:1px solid #e1e6ec}}@media(max-width:480px){.panel{grid-template-columns:1fr}.stage-head{flex-wrap:wrap}.imagebox{height:200px}header{padding:14px}h1{font-size:20px}}@media(prefers-color-scheme:dark){body{background:#141920;color:#e7edf5}header,.panel,.stage,button,select{background:#202832;border-color:#404b59}.group{border-color:#404b59}.muted,small{color:#aebaca}.drop{background:#293440}.drop.over{background:#23456d}.error{color:#ffacac}}
+</style>
+</head>
+<body>
+<header><h1>Background Cutout</h1><p class="muted">単色背景を透過・原寸で保存。画像は端末内でのみ処理します。</p></header>
+<main>
+<aside class="panel" aria-label="操作パネル">
+<section class="group"><h2>01　画像</h2><div class="drop" id="drop"><label for="file">画像を選択 / ドロップ</label><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/avif,image/gif"><small>最大1600万画素、各辺8192px。アニメーションは静止画として処理。</small></div></section>
+<section class="group"><h2>02　背景色</h2><div class="row"><input type="color" id="color" value="#ffffff" aria-label="背景色"><code id="hex">#FFFFFF</code><button id="auto" disabled>自動検出</button></div><button id="sample" aria-pressed="false" disabled>スポイト：原画像をクリック</button><small id="confidence">画像外周の最頻色を推定します。</small></section>
+<section class="group"><h2>03　透過処理</h2><label for="mode">除去対象</label><select id="mode"><option value="connected">外周からの連続領域</option><option value="all">全領域の同系色</option></select><div class="row"><label for="tol">色の許容範囲</label><output id="tolval">20</output></div><input type="range" id="tol" min="0" max="255" value="20"><div class="row"><label for="soft">輪郭の半透明幅</label><output id="softval">12</output></div><input type="range" id="soft" min="0" max="100" value="12"><label class="check"><input id="decontam" type="checkbox" checked>半透明境界の背景色を補正</label><small>連続領域は内部の同系色を保護します。閉じた隙間は全領域で除去できます。</small><button id="reset">処理設定を初期化</button></section>
+<section class="group"><h2>04　保存</h2><label class="check"><input type="checkbox" id="trim">透明余白をトリミング</label><label for="format">画像形式</label><select id="format"><option value="image/png">PNG（可逆）</option><option value="image/webp">WebP（品質 0.95）</option></select><button class="primary" id="save" disabled>透過画像を保存</button><small>PNGは原寸・非縮小。トリミングを有効にした場合のみ画像の範囲が変わります。</small></section>
+</aside>
+<section class="stage">
+<div class="row stage-head"><h2 style="margin:0">プレビュー</h2><div class="row"><label for="background">確認用背景</label><select id="background"><option value="">市松模様</option><option value="bg-white">白</option><option value="bg-black">黒</option><option value="bg-gray">グレー</option></select></div></div>
+<div class="previews"><div class="preview"><h2>原画像</h2><div class="imagebox" id="originalbox"><span class="empty">画像を選択</span><canvas id="original" hidden></canvas></div></div><div class="preview"><h2>透過結果</h2><div class="imagebox" id="resultbox"><span class="empty">処理結果</span><canvas id="result" hidden></canvas></div></div></div>
+<p id="status" role="status" aria-live="polite" class="info muted">画像の読み込みを待っています。</p>
+</section>
+</main>
+<script>
+"use strict";
+function detect(data,w,h){
+ const counts=new Map(), step=Math.max(1,Math.floor((w+h)*2/4000));
+ function add(p){let i=p*4;if(data[i+3]<240)return;let r=data[i],g=data[i+1],b=data[i+2],key=(r>>4)*256+(g>>4)*16+(b>>4),a=counts.get(key)||[0,0,0,0];a[0]++;a[1]+=r;a[2]+=g;a[3]+=b;counts.set(key,a);}
+ for(let x=0;x<w;x+=step){add(x);if(h>1)add((h-1)*w+x);}
+ for(let y=1;y<h-1;y+=step){add(y*w);if(w>1)add(y*w+w-1);}
+ let best=[0,255,255,255],total=0;for(let a of counts.values()){total+=a[0];if(a[0]>best[0])best=a;}
+ return {rgb:best[0]?best.slice(1).map(v=>Math.round(v/best[0])):[255,255,255],confidence:total?best[0]/total:0};
+}
+function cutout(data,w,h,rgb,tol,soft,mode,decontam){
+ const n=w*h, out=new Uint8ClampedArray(data), limit=Math.min(255,tol+soft), dist=new Uint8Array(n);
+ for(let p=0;p<n;p++){let i=p*4;dist[p]=Math.max(Math.abs(data[i]-rgb[0]),Math.abs(data[i+1]-rgb[1]),Math.abs(data[i+2]-rgb[2]));}
+ let mask=null;
+ if(mode==="connected"){
+  mask=new Uint8Array(n);const queue=new Uint32Array(n);let head=0,tail=0;
+  function visit(p){if(!mask[p]&&(data[p*4+3]===0||dist[p]<=limit)){mask[p]=1;queue[tail++]=p;}}
+  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}
+  for(let y=1;y<h-1;y++){visit(y*w);visit(y*w+w-1);}
+  while(head<tail){const p=queue[head++],x=p%w;if(x>0)visit(p-1);if(x<w-1)visit(p+1);if(p>=w)visit(p-w);if(p<n-w)visit(p+w);}
+ }
+ for(let p=0;p<n;p++){
+  if(mask&&!mask[p])continue;
+  const i=p*4,d=dist[p];let a=d<=tol?0:soft>0&&d<limit?(d-tol)/soft:1;
+  if(a===1)continue;
+  out[i+3]=Math.round(data[i+3]*a);
+  if(decontam&&a>0&&data[i+3]===255){for(let c=0;c<3;c++)out[i+c]=Math.max(0,Math.min(255,(data[i+c]-(1-a)*rgb[c])/a));}
+ }
+ return out;
+}
+function bounds(data,w,h){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(data[(y*w+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return x1<0?null:[x0,y0,x1-x0+1,y1-y0+1];}
+const $=id=>document.getElementById(id), orig=$("original"), result=$("result"), oc=orig.getContext("2d",{willReadFrequently:true}), rc=result.getContext("2d");
+let source=null,processed=null,name="image",timer=0,loadId=0,sampling=false;
+const hex=rgb=>"#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+const getRGB=()=>[1,3,5].map(i=>parseInt($("color").value.slice(i,i+2),16));
+function status(s,error=false){$("status").textContent=s;$("status").classList.toggle("error",error);}
+function setSampling(v){sampling=v;$("sample").setAttribute("aria-pressed",String(v));$("originalbox").classList.toggle("sampling",v);}
+function autoColor(){if(!source)return;const d=detect(source.data,source.width,source.height);$("color").value=hex(d.rgb);$("confidence").textContent="外周の最多色グループ："+Math.round(d.confidence*100)+"%"+(d.confidence<0.5?"（必要に応じて手動指定）":"");}
+function sync(){$("hex").textContent=$("color").value.toUpperCase();$("tolval").textContent=$("tol").value;$("softval").textContent=$("soft").value;}
+function schedule(){sync();if(!source)return;clearTimeout(timer);$("save").disabled=true;status("処理中…");timer=setTimeout(render,100);}
+function render(){
+ clearTimeout(timer);if(!source)return;
+ try{
+  const w=source.width,h=source.height, out=cutout(source.data,w,h,getRGB(),Number($("tol").value),Number($("soft").value),$("mode").value,$("decontam").checked);
+  processed=new ImageData(out,w,h);if(result.width!==w||result.height!==h){result.width=w;result.height=h;}rc.putImageData(processed,0,0);
+  result.hidden=false;$("resultbox").querySelector(".empty").hidden=true;
+  const b=bounds(out,w,h);$("save").disabled=!b;status(w+" × "+h+" px"+(b?" ｜ 被写体範囲 "+b[2]+" × "+b[3]+" px":" ｜ 全画素が透明です。設定を調整してください。"));
+ }catch(e){processed=null;$("save").disabled=true;status("処理に失敗しました: "+e.message,true);}
+}
+async function load(file){
+ if(!file)return;const id=++loadId;clearTimeout(timer);$("save").disabled=true;status("画像を読み込み中…");
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();if(id!==loadId)return;
+  const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w>8192||h>8192||w*h>16000000)throw Error("画像がサイズ上限を超えています。");
+  orig.width=w;orig.height=h;oc.drawImage(img,0,0);source=oc.getImageData(0,0,w,h);processed=null;name=file.name.replace(/\.[^.]+$/,"")||"image";
+  orig.hidden=false;$("originalbox").querySelector(".empty").hidden=true;$("auto").disabled=false;$("sample").disabled=false;setSampling(false);autoColor();sync();render();
+ }catch(e){if(id===loadId){$("save").disabled=!processed;status("読み込み失敗: "+e.message,true);}}finally{URL.revokeObjectURL(url);}
+}
+$("file").addEventListener("change",e=>{load(e.target.files[0]);e.target.value="";});
+const drop=$("drop");drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over");});drop.addEventListener("dragleave",()=>drop.classList.remove("over"));drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");load(e.dataTransfer.files[0]);});
+$("auto").onclick=()=>{autoColor();schedule();};
+$("sample").onclick=()=>setSampling(!sampling);
+orig.addEventListener("click",e=>{if(!sampling||!source)return;const rect=orig.getBoundingClientRect(),scale=Math.min(rect.width/orig.width,rect.height/orig.height),dw=orig.width*scale,dh=orig.height*scale,x=Math.floor((e.clientX-rect.left-(rect.width-dw)/2)/scale),y=Math.floor((e.clientY-rect.top-(rect.height-dh)/2)/scale);if(x<0||x>=orig.width||y<0||y>=orig.height)return;const i=(y*source.width+x)*4;$("color").value=hex(Array.from(source.data.slice(i,i+3)));$("confidence").textContent="スポイトで指定した色";setSampling(false);schedule();});
+$("color").addEventListener("input",()=>{$("confidence").textContent="手動指定した色";schedule();});
+for(const id of ["tol","soft","mode","decontam"])$(id).addEventListener("input",schedule);
+$("reset").onclick=()=>{$("mode").value="connected";$("tol").value=20;$("soft").value=12;$("decontam").checked=true;$("trim").checked=false;$("format").value="image/png";if(source)autoColor();schedule();};
+$("background").onchange=()=>{$("resultbox").className="imagebox "+$("background").value;};
+$("save").onclick=()=>{
+ if(!processed||$("save").disabled)return;
+ try{
+  const w=processed.width,h=processed.height,b=$("trim").checked?bounds(processed.data,w,h):[0,0,w,h];if(!b)return;
+  let canvas=result;if($("trim").checked){canvas=document.createElement("canvas");canvas.width=b[2];canvas.height=b[3];canvas.getContext("2d").drawImage(result,...b,0,0,b[2],b[3]);}
+  const type=$("format").value,filename=name+"-cutout"+(type==="image/webp"?".webp":".png");
+  canvas.toBlob(blob=>{if(!blob||blob.type!==type){status("指定形式の出力に失敗しました。PNGを選択してください。",true);return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status("保存を開始しました: "+filename+" ｜ "+b[2]+" × "+b[3]+" px");},type,0.95);
+ }catch(e){status("保存失敗: "+e.message,true);}
+};
+sync();
+</script>
+</body></html>
